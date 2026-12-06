@@ -124,6 +124,18 @@
       "created_at": "2026-12-06T16:44:36.442Z",
       "sender": "macOS",
       "is_cancelled": false
+    },
+    {
+      "id": "e89d8b19-f0d2-4801-8197-930351cb1389",
+      "role": "user",
+      "content": "Expo Go muestra el error \"Could not connect to the server\" en el iPhone porque el servidor está en una IP local/privada inalcanzable desde datos móviles (LTE).\n\nPor favor:\n1. Detén el proceso actual de Metro/Expo.\n2. Instala la dependencia del túnel si hace falta:\n   npx expo install @expo/ngrok@^4.1.0\n3. Inicia el servidor usando el modo túnel público:\n   npx expo start --tunnel\n4. Imprime en la consola el código QR grande y la URL completa generada (empieza por exp://...ngrok-free.app) para escanearla directamente desde el iPhone con Expo Go.",
+      "status": "pending",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": null,
+      "created_at": "2026-12-06T16:49:55.223Z",
+      "sender": "ios",
+      "is_cancelled": false
     }
   ]
 }
