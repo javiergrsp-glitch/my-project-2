@@ -112,6 +112,18 @@
       "created_at": "2026-12-06T16:43:30.320Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "dbc38838-1562-42d7-b86b-70770a0412cd",
+      "role": "agent",
+      "content": "El túnel público de Expo (`--tunnel ngrok`) está activo y listo para abrirse en **Expo Go** desde tu iPhone.\n\n### URL del túnel público (Expo Go)\n`exps://arrlwzo-anonymous-8081.exp.direct`\n\n*(Puedes pegar esa URL directamente en la app **Expo Go** en tu iPhone o escanear el código QR de abajo).*\n\n### Código QR\n```text\n▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄\n█ ▄▄▄▄▄ █▄▀▀▄▄▄▀█▀▄█▀██ ▄▄▄▄▄ █\n█ █   █ ███▄█  █  ▀█▀ █ █   █ █\n█ █▄▄▄█ ██▄▀▄▀█ █ ▄▀▄▀█ █▄▄▄█ █\n█▄▄▄▄▄▄▄█ █ ▀▄▀▄█ █▄▀▄█▄▄▄▄▄▄▄█\n█▄▄▀ ▄▀▄▀█ ▄▄▀█  ▄  ▀█▀▄▀▀█▀▀▄█\n█▄█▄▄█▀▄▀ ▀  ▀▄  █ ███▄▄█▀▄██▀█\n█▄ █▀▀ ▄ ▀▄█▄▄▀█▀▄▀▄███ ▀▀▀█  █\n█ █▄▀██▄██▀▀ ▄▄ ▄ █  █▀█▀▄▄ █ █\n█▀▀█▄▄ ▄█ ██▀▀▀▄ ▄▀▄  ▄█▄▀▀▀ ▄█\n█  ▄▄▀█▄█▀▀▄▄▀█▀▄▄▄ ▄█▀█▄▀▀▀▀▄█\n█▄▄█▄█▄▄▄  ██▄▄ ▀█ ▄█ ▄▄▄  ▄█▄█\n█ ▄▄▄▄▄ ██▄▄█▄█ ▄▄    █▄█  ██▀█\n█ █   █ █ ▀ █▀▄▄  █▄ ▄ ▄ ▄ ▀▄▀█\n█ █▄▄▄█ █▀█ █▀▀  ▄█▄█▄▄▀▄▄▀▀▄ █\n█▄▄▄▄▄▄▄█▄██▄▄█████▄▄▄██▄▄▄████\n```\n\n- **Vista previa web:** https://antigravity.luch.dev/site/31c8baef-7577-410c-a19f-dc9af6c98de4/c06df5b0fc353571f1ae4332/\n- **Nota:** se instaló `@expo/ngrok` como dependencia de desarrollo en [package.json](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/package.json) y el servidor Metro sigue corriendo en segundo plano en el puerto `8081`.",
+      "status": "completed",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "c5cd7b55-6660-4fde-9b44-c945e03333ad",
+      "created_at": "2026-12-06T16:44:36.442Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
