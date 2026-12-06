@@ -52,6 +52,18 @@
       "created_at": "2026-12-06T15:49:51.116Z",
       "sender": "macOS",
       "is_cancelled": false
+    },
+    {
+      "id": "4e2882f2-e9cf-4305-97c2-b6a8cae231bf",
+      "role": "user",
+      "content": "Actúa como un desarrollador senior y realiza una auditoría y verificación completa del estado actual del proyecto `ghost-chat/`.\n\nPor favor, realiza las siguientes tareas de forma autónoma:\n\n1. **Diagnóstico y Corrección de Errores:**\n   - Revisa la estructura de carpetas y los archivos en `ghost-chat/`.\n   - Ejecuta `npx tsc --noEmit` para detectar errores de tipos en TypeScript y corrígelos si existen.\n   - Ejecuta `npx expo-doctor` para verificar la salud de dependencias y configuración de Expo. Corrige cualquier conflicto.\n\n2. **Verificación de la Implementación del Paso 2 (Bóveda Cifrada y Purga):**\n   - Asegúrate de que las dependencias necesarias para almacenamiento seguro y base de datos local estén instaladas y configuradas.\n   - Confirma que existan los servicios:\n     - `src/services/keychain.service.ts` (manejo de claves).\n     - `src/services/database.service.ts` (almacenamiento de mensajes efímeros).\n     - `src/services/purge.service.ts` (rutina de borrado/shredding y protocolo de medianoche).\n   - Si falta alguno de estos módulos o está incompleto, impleméntalo siguiendo una arquitectura segura compatible con Expo Go.\n\n3. **Interfaz de Prueba en App.tsx:**\n   - Asegúrate de que `App.tsx` renderice una pantalla interactiva y visualmente clara que permita:\n     a) Escribir y guardar un mensaje de prueba.\n     b) Ver la lista de mensajes en memoria/base de datos.\n     c) Ver un contador en vivo con la cuenta regresiva hacia las 23:59:59 (Protocolo Medianoche).\n     d) Un botón de \"Destruir todo ahora\" para probar la purga manual inmediata.\n\n4. **Resultado Final:**\n   - Déjame el servidor de desarrollo listo y dame un resumen muy simple y claro de qué encontraste, qué corregiste y la URL o instrucción exacta para abrir y ver la app funcionando.",
+      "status": "pending",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": null,
+      "created_at": "2026-12-06T16:28:56.731Z",
+      "sender": "ios",
+      "is_cancelled": false
     }
   ]
 }
