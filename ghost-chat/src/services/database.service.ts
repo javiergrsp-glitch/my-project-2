@@ -29,6 +29,7 @@ let realDbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let decoyDbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 let webRealRows: StoredMessageRow[] = loadWebJson<StoredMessageRow[]>(WEB_REAL_KEY, []);
+let webConversations: StoredConversationRow[] = loadWebJson<StoredConversationRow[]>(WEB_CONV_KEY, []);
 let webDecoyNotes: DecoyNote[] = loadWebJson<DecoyNote[]>(WEB_DECOY_KEY, []);
 
 function loadWebJson<T>(key: string, fallback: T): T {
@@ -74,13 +75,37 @@ async function getRealDb(): Promise<SQLite.SQLiteDatabase> {
       await db.execAsync(`
         PRAGMA journal_mode = WAL;
         PRAGMA secure_delete = ON;
+        CREATE TABLE IF NOT EXISTS ephemeral_conversations (
+          id TEXT PRIMARY KEY NOT NULL,
+          alias_ciphertext TEXT NOT NULL,
+          fingerprint TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS ephemeral_messages (
           id TEXT PRIMARY KEY NOT NULL,
+          conversation_id TEXT NOT NULL DEFAULT 'default',
+          sender TEXT NOT NULL DEFAULT 'me',
           ciphertext TEXT NOT NULL,
           created_at INTEGER NOT NULL,
           expires_at INTEGER NOT NULL
         );
       `);
+      // Migrate older Paso 3 databases safely if columns are missing
+      const columns = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(ephemeral_messages)'
+      );
+      const colNames = new Set(columns.map((c) => c.name));
+      if (!colNames.has('conversation_id')) {
+        await db.execAsync(
+          "ALTER TABLE ephemeral_messages ADD COLUMN conversation_id TEXT NOT NULL DEFAULT 'default';"
+        );
+      }
+      if (!colNames.has('sender')) {
+        await db.execAsync(
+          "ALTER TABLE ephemeral_messages ADD COLUMN sender TEXT NOT NULL DEFAULT 'me';"
+        );
+      }
       return db;
     })();
   }
@@ -155,8 +180,129 @@ export async function initDatabase(mode: VaultMode = 'REAL'): Promise<void> {
 // REAL VAULT OPERATIONS (AES-256-GCM Encrypted)
 // ============================================================================
 
+function generateHexFingerprint(): string {
+  const bytes = Crypto.getRandomBytes(4);
+  const hex = Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
+    .join('');
+  return `${hex.slice(0, 4)}·${hex.slice(4, 8)}`;
+}
+
+export async function createConversation(
+  aliasOrId: string,
+  expiresAt: number = getDefaultMidnightExpiration()
+): Promise<EphemeralConversation> {
+  const trimmed = aliasOrId.trim();
+  if (!trimmed) {
+    throw new Error('Ingresa un alias o identificador efímero.');
+  }
+
+  const id = Crypto.randomUUID();
+  const createdAt = Date.now();
+  const fingerprint = generateHexFingerprint();
+  const aliasCiphertext = await encryptText(trimmed);
+
+  const row: StoredConversationRow = {
+    id,
+    alias_ciphertext: aliasCiphertext,
+    fingerprint,
+    created_at: createdAt,
+    expires_at: expiresAt,
+  };
+
+  if (Platform.OS === 'web') {
+    webConversations = [row, ...webConversations];
+    saveWebJson(WEB_CONV_KEY, webConversations);
+  } else {
+    const db = await getRealDb();
+    await db.runAsync(
+      'INSERT INTO ephemeral_conversations (id, alias_ciphertext, fingerprint, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
+      [row.id, row.alias_ciphertext, row.fingerprint, row.created_at, row.expires_at]
+    );
+  }
+
+  return {
+    id,
+    alias: trimmed,
+    fingerprint,
+    createdAt,
+    expiresAt,
+    messageCount: 0,
+  };
+}
+
+export async function getConversations(): Promise<EphemeralConversation[]> {
+  const now = Date.now();
+  let convRows: StoredConversationRow[];
+  let msgRows: StoredMessageRow[];
+
+  if (Platform.OS === 'web') {
+    convRows = [...webConversations].sort((a, b) => b.created_at - a.created_at);
+    msgRows = [...webRealRows].sort((a, b) => b.created_at - a.created_at);
+  } else {
+    const db = await getRealDb();
+    convRows = await db.getAllAsync<StoredConversationRow>(
+      'SELECT id, alias_ciphertext, fingerprint, created_at, expires_at FROM ephemeral_conversations ORDER BY created_at DESC'
+    );
+    msgRows = await db.getAllAsync<StoredMessageRow>(
+      'SELECT id, conversation_id, sender, ciphertext, created_at, expires_at FROM ephemeral_messages ORDER BY created_at DESC'
+    );
+  }
+
+  const statsByConv = new Map<string, { count: number; latestRow?: StoredMessageRow }>();
+  for (const m of msgRows) {
+    if (m.expires_at <= now) continue;
+    const convId = m.conversation_id || 'default';
+    const existing = statsByConv.get(convId);
+    if (!existing) {
+      statsByConv.set(convId, { count: 1, latestRow: m });
+    } else {
+      existing.count += 1;
+    }
+  }
+
+  const conversations: EphemeralConversation[] = [];
+  for (const row of convRows) {
+    if (row.expires_at <= now) {
+      continue;
+    }
+    try {
+      const alias = await decryptText(row.alias_ciphertext);
+      const stats = statsByConv.get(row.id);
+      let lastMessagePreview: string | undefined;
+      let lastMessageAt: number | undefined;
+      if (stats?.latestRow) {
+        lastMessageAt = stats.latestRow.created_at;
+        try {
+          lastMessagePreview = await decryptText(stats.latestRow.ciphertext);
+        } catch {
+          lastMessagePreview = undefined;
+        }
+      }
+      conversations.push({
+        id: row.id,
+        alias,
+        fingerprint: row.fingerprint,
+        createdAt: row.created_at,
+        expiresAt: row.expires_at,
+        lastMessagePreview,
+        lastMessageAt,
+        messageCount: stats?.count ?? 0,
+      });
+    } catch {
+      // Ciphertext unreadable (e.g., key rotated/destroyed); skip safely
+    }
+  }
+
+  return conversations.sort(
+    (a, b) => (b.lastMessageAt ?? b.createdAt) - (a.lastMessageAt ?? a.createdAt)
+  );
+}
+
 export async function saveMessage(
   content: string,
+  conversationId = 'default',
+  sender: MessageSender = 'me',
   expiresAt: number = getDefaultMidnightExpiration()
 ): Promise<EphemeralMessage> {
   const trimmed = content.trim();
@@ -170,6 +316,8 @@ export async function saveMessage(
 
   const row: StoredMessageRow = {
     id,
+    conversation_id: conversationId,
+    sender,
     ciphertext,
     created_at: createdAt,
     expires_at: expiresAt,
@@ -181,30 +329,44 @@ export async function saveMessage(
   } else {
     const db = await getRealDb();
     await db.runAsync(
-      'INSERT INTO ephemeral_messages (id, ciphertext, created_at, expires_at) VALUES (?, ?, ?, ?)',
-      [row.id, row.ciphertext, row.created_at, row.expires_at]
+      'INSERT INTO ephemeral_messages (id, conversation_id, sender, ciphertext, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [row.id, row.conversation_id, row.sender, row.ciphertext, row.created_at, row.expires_at]
     );
   }
 
   return {
     id,
+    conversationId,
+    sender,
     content: trimmed,
     createdAt,
     expiresAt,
   };
 }
 
-export async function getMessages(): Promise<EphemeralMessage[]> {
+export async function getMessages(conversationId?: string): Promise<EphemeralMessage[]> {
   const now = Date.now();
   let rows: StoredMessageRow[];
 
   if (Platform.OS === 'web') {
-    rows = [...webRealRows].sort((a, b) => b.created_at - a.created_at);
+    rows = webRealRows.filter((r) =>
+      conversationId ? (r.conversation_id || 'default') === conversationId : true
+    );
+    rows.sort((a, b) =>
+      conversationId ? a.created_at - b.created_at : b.created_at - a.created_at
+    );
   } else {
     const db = await getRealDb();
-    rows = await db.getAllAsync<StoredMessageRow>(
-      'SELECT id, ciphertext, created_at, expires_at FROM ephemeral_messages ORDER BY created_at DESC'
-    );
+    if (conversationId) {
+      rows = await db.getAllAsync<StoredMessageRow>(
+        'SELECT id, conversation_id, sender, ciphertext, created_at, expires_at FROM ephemeral_messages WHERE conversation_id = ? ORDER BY created_at ASC',
+        [conversationId]
+      );
+    } else {
+      rows = await db.getAllAsync<StoredMessageRow>(
+        'SELECT id, conversation_id, sender, ciphertext, created_at, expires_at FROM ephemeral_messages ORDER BY created_at DESC'
+      );
+    }
   }
 
   const decrypted: EphemeralMessage[] = [];
@@ -216,6 +378,8 @@ export async function getMessages(): Promise<EphemeralMessage[]> {
       const content = await decryptText(row.ciphertext);
       decrypted.push({
         id: row.id,
+        conversationId: row.conversation_id || 'default',
+        sender: row.sender === 'peer' ? 'peer' : 'me',
         content,
         createdAt: row.created_at,
         expiresAt: row.expires_at,
@@ -238,15 +402,55 @@ export async function deleteMessage(id: string): Promise<void> {
   await db.runAsync('DELETE FROM ephemeral_messages WHERE id = ?', [id]);
 }
 
+export async function shredConversation(conversationId: string): Promise<void> {
+  const randomNoise = Array.from(Crypto.getRandomBytes(32))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  if (Platform.OS === 'web') {
+    for (const row of webRealRows) {
+      if ((row.conversation_id || 'default') === conversationId) {
+        row.ciphertext = randomNoise;
+      }
+    }
+    webRealRows = webRealRows.filter((row) => (row.conversation_id || 'default') !== conversationId);
+    for (const conv of webConversations) {
+      if (conv.id === conversationId) {
+        conv.alias_ciphertext = randomNoise;
+      }
+    }
+    webConversations = webConversations.filter((conv) => conv.id !== conversationId);
+    saveWebJson(WEB_REAL_KEY, webRealRows);
+    saveWebJson(WEB_CONV_KEY, webConversations);
+    return;
+  }
+
+  const db = await getRealDb();
+  await db.runAsync('UPDATE ephemeral_messages SET ciphertext = ? WHERE conversation_id = ?', [
+    randomNoise,
+    conversationId,
+  ]);
+  await db.runAsync('DELETE FROM ephemeral_messages WHERE conversation_id = ?', [conversationId]);
+  await db.runAsync('UPDATE ephemeral_conversations SET alias_ciphertext = ? WHERE id = ?', [
+    randomNoise,
+    conversationId,
+  ]);
+  await db.runAsync('DELETE FROM ephemeral_conversations WHERE id = ?', [conversationId]);
+  await db.execAsync('VACUUM;');
+}
+
 export async function deleteExpiredMessages(now = Date.now()): Promise<number> {
   if (Platform.OS === 'web') {
     const before = webRealRows.length;
     webRealRows = webRealRows.filter((row) => row.expires_at > now);
+    webConversations = webConversations.filter((conv) => conv.expires_at > now);
     saveWebJson(WEB_REAL_KEY, webRealRows);
+    saveWebJson(WEB_CONV_KEY, webConversations);
     return before - webRealRows.length;
   }
   const db = await getRealDb();
   const result = await db.runAsync('DELETE FROM ephemeral_messages WHERE expires_at <= ?', [now]);
+  await db.runAsync('DELETE FROM ephemeral_conversations WHERE expires_at <= ?', [now]);
   return result.changes;
 }
 
@@ -260,8 +464,13 @@ export async function shredAllMessages(): Promise<{ count: number; vacuumed: boo
     for (const row of webRealRows) {
       row.ciphertext = randomNoise;
     }
+    for (const conv of webConversations) {
+      conv.alias_ciphertext = randomNoise;
+    }
     webRealRows = [];
+    webConversations = [];
     saveWebJson(WEB_REAL_KEY, webRealRows);
+    saveWebJson(WEB_CONV_KEY, webConversations);
     return { count, vacuumed: true };
   }
 
@@ -275,6 +484,8 @@ export async function shredAllMessages(): Promise<{ count: number; vacuumed: boo
     await db.runAsync('UPDATE ephemeral_messages SET ciphertext = ?', [randomNoise]);
     await db.execAsync('DELETE FROM ephemeral_messages;');
   }
+  await db.runAsync('UPDATE ephemeral_conversations SET alias_ciphertext = ?', [randomNoise]);
+  await db.execAsync('DELETE FROM ephemeral_conversations;');
   await db.execAsync('VACUUM;');
 
   return { count, vacuumed: true };
