@@ -13,17 +13,23 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ChatListScreen } from './src/screens/ChatListScreen';
+import { ConversationScreen } from './src/screens/ConversationScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 import { useAutoLock } from './src/hooks/useAutoLock';
 import { isPinConfigured, isValidPinFormat, setupPins, verifyPin } from './src/services/auth.service';
 import {
   addDecoyNote,
+  createConversation,
   deleteDecoyNote,
   deleteMessage,
+  getConversations,
   getDatabaseBackendLabel,
   getDecoyNotes,
   getMessages,
   initDatabase,
   saveMessage,
+  shredConversation,
   toggleDecoyNote,
 } from './src/services/database.service';
 import { getKeychainBackendLabel, hasVaultKey } from './src/services/keychain.service';
@@ -32,7 +38,16 @@ import {
   getMidnightCountdown,
   scheduleMidnightPurge,
 } from './src/services/purge.service';
-import { DecoyNote, EphemeralMessage, MidnightCountdown, PurgeResult, VaultMode } from './src/types/vault';
+import {
+  DecoyNote,
+  EphemeralConversation,
+  EphemeralMessage,
+  MessageSender,
+  MidnightCountdown,
+  PurgeResult,
+  VaultMode,
+  VaultRoute,
+} from './src/types/vault';
 
 const KEYPAD_ROWS = [
   ['1', '2', '3'],
@@ -56,8 +71,9 @@ export default function App() {
   const [lockError, setLockError] = useState<string | null>(null);
 
   // Real Vault state
+  const [route, setRoute] = useState<VaultRoute>({ name: 'ChatList' });
+  const [conversations, setConversations] = useState<EphemeralConversation[]>([]);
   const [messages, setMessages] = useState<EphemeralMessage[]>([]);
-  const [draft, setDraft] = useState('');
   const [countdown, setCountdown] = useState<MidnightCountdown>(() => getMidnightCountdown());
   const [keyActive, setKeyActive] = useState(false);
   const [keyBackend, setKeyBackend] = useState('...');
@@ -77,11 +93,12 @@ export default function App() {
    */
   const lockImmediately = useCallback(() => {
     setUnlockedMode(null);
+    setRoute({ name: 'ChatList' });
     setPinEntry('');
     setLockError(null);
+    setConversations([]);
     setMessages([]);
     setDecoyNotes([]);
-    setDraft('');
     setDecoyDraft('');
     setLastPurge(null);
     setErrorMsg(null);
@@ -112,15 +129,22 @@ export default function App() {
     };
   }, []);
 
-  const refreshRealVault = useCallback(async () => {
-    const [storedMessages, activeKey, backendLabel] = await Promise.all([
-      getMessages(),
+  const refreshRealVault = useCallback(async (activeConversationId?: string) => {
+    const [storedConversations, activeKey, backendLabel] = await Promise.all([
+      getConversations(),
       hasVaultKey(),
       getKeychainBackendLabel(),
     ]);
-    setMessages(storedMessages);
+    setConversations(storedConversations);
     setKeyActive(activeKey);
     setKeyBackend(backendLabel);
+
+    if (activeConversationId) {
+      const convMessages = await getMessages(activeConversationId);
+      setMessages(convMessages);
+    } else {
+      setMessages([]);
+    }
   }, []);
 
   const refreshDecoyVault = useCallback(async () => {
