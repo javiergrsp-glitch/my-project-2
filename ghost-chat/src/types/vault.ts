@@ -5,8 +5,31 @@
 
 export type VaultMode = 'REAL' | 'DECOY';
 
+export type MessageSender = 'me' | 'peer';
+
+export interface EphemeralConversation {
+  id: string;
+  alias: string;
+  fingerprint: string;
+  createdAt: number;
+  expiresAt: number;
+  lastMessagePreview?: string;
+  lastMessageAt?: number;
+  messageCount: number;
+}
+
+export interface StoredConversationRow {
+  id: string;
+  alias_ciphertext: string;
+  fingerprint: string;
+  created_at: number;
+  expires_at: number;
+}
+
 export interface EphemeralMessage {
   id: string;
+  conversationId: string;
+  sender: MessageSender;
   content: string;
   createdAt: number;
   expiresAt: number;
@@ -14,10 +37,17 @@ export interface EphemeralMessage {
 
 export interface StoredMessageRow {
   id: string;
+  conversation_id: string;
+  sender: MessageSender;
   ciphertext: string;
   created_at: number;
   expires_at: number;
 }
+
+export type VaultRoute =
+  | { name: 'ChatList' }
+  | { name: 'Conversation'; conversationId: string }
+  | { name: 'Settings' };
 
 export interface DecoyNote {
   id: string;

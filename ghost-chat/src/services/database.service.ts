@@ -1,12 +1,21 @@
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
-import { DecoyNote, EphemeralMessage, StoredMessageRow, VaultMode } from '../types/vault';
+import {
+  DecoyNote,
+  EphemeralConversation,
+  EphemeralMessage,
+  MessageSender,
+  StoredConversationRow,
+  StoredMessageRow,
+  VaultMode,
+} from '../types/vault';
 import { decryptText, encryptText } from './keychain.service';
 
 const REAL_DB_NAME = 'ghost_vault.db';
 const DECOY_DB_NAME = 'ghost_decoy.db';
 const WEB_REAL_KEY = 'ghost_chat_vault_rows_v1';
+const WEB_CONV_KEY = 'ghost_chat_conversations_v1';
 const WEB_DECOY_KEY = 'ghost_chat_decoy_rows_v1';
 
 const DEFAULT_DECOY_NOTES: Array<{ text: string; completed: boolean }> = [
