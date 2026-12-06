@@ -28,6 +28,30 @@
       "created_at": "2026-12-06T15:45:46.097Z",
       "sender": "macOS",
       "is_cancelled": false
+    },
+    {
+      "id": "181b989b-f793-4e8b-aa21-ff5c55a29d2d",
+      "role": "user",
+      "content": "Cómo puedo hacer la prueba?",
+      "status": "pending",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": null,
+      "created_at": "2026-12-06T15:49:35.783Z",
+      "sender": "ios",
+      "is_cancelled": false
+    },
+    {
+      "id": "14179d88-869f-4de8-b51d-5fee6886861c",
+      "role": "agent",
+      "content": "Tu proyecto es una aplicación **Expo / React Native** ubicada en `ghost-chat/` ([package.json](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/package.json)). Actualmente no tiene un framework de tests automatizados configurado, así que puedes probarlo de las siguientes formas según lo que necesites:\n\n### 1. Probar la aplicación en ejecución\nDesde la carpeta `ghost-chat`:\n- **Servidor de desarrollo Expo (para móvil con Expo Go o emulador):**\n  ```bash\n  cd ghost-chat\n  npx expo start\n  ```\n  Luego escanea el código QR con la app **Expo Go** en tu teléfono, o pulsa `a` (Android) / `i` (iOS) si tienes emulador.\n- **Versión web:**\n  ```bash\n  cd ghost-chat\n  npx expo start --web\n  ```\n- **Vista previa en línea de este entorno:** puedes abrir el sitio en:\n  https://antigravity.luch.dev/site/31c8baef-7577-410c-a19f-dc9af6c98de4/c06df5b0fc353571f1ae4332/\n\n### 2. Verificar tipos, lint y salud del proyecto\nSegún [AGENTS.md](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/AGENTS.md), puedes ejecutar:\n```bash\ncd ghost-chat\nnpx tsc --noEmit     # Comprobar tipos de TypeScript\nnpx expo lint        # Comprobar reglas de lint\nnpx expo-doctor      # Diagnosticar dependencias y configuración\n```\n\n### 3. Tests automatizados (Jest / Testing Library)\nEn [package.json](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/package.json) todavía no hay un script `test` ni librerías de testing instaladas (y las carpetas dentro de `ghost-chat/src/` aún están vacías con `.gitkeep`).\n\nSi quieres, puedo configurar **Jest + React Native Testing Library** o ayudarte a probar alguna pantalla o funcionalidad concreta. ¿Qué tipo de prueba quieres hacer?",
+      "status": "completed",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "181b989b-f793-4e8b-aa21-ff5c55a29d2d",
+      "created_at": "2026-12-06T15:49:51.116Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
