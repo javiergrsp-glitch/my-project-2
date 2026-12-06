@@ -160,6 +160,30 @@
       "created_at": "2026-12-06T16:52:28.279Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "b128d138-f181-4c1d-853d-3d49667ff83d",
+      "role": "agent",
+      "content": "El error **`ERR_NGROK_3200` (`The endpoint ... is offline`)** ocurre por una limitación del entorno donde se ejecuta este chat:\n\n### Por qué pasó\nEn este contenedor, **los procesos en segundo plano se detienen automáticamente en cuanto termina mi respuesta** (al cerrarse el turno para guardar los cambios en GitHub). Por eso el túnel de `ngrok` estuvo activo (`HTTP/2 200`) mientras generaba el mensaje, pero se apagó segundos después al finalizar la respuesta.\n\n---\n\n### Cómo abrirlo sin que se caiga\n\n1. **En el navegador (funciona siempre, incluso en el iPhone):**\n   Abre directamente la vista previa del proyecto guardado:\n   https://antigravity.luch.dev/site/31c8baef-7577-410c-a19f-dc9af6c98de4/c06df5b0fc353571f1ae4332/\n\n2. **En Expo Go en tu iPhone (desde tu PC/Mac):**\n   Todo el código ya está guardado en tu repositorio `javiergrsp-glitch/my-project-2`. En tu computadora ejecuta:\n   ```bash\n   git pull\n   cd ghost-chat\n   npm install\n   npx expo start --tunnel\n   ```\n   *(O simplemente `npx expo start` si tu iPhone y tu computadora están en la misma red Wi-Fi).* Ahí el proceso se mantendrá vivo todo el tiempo que necesites.",
+      "status": "completed",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "490f5f47-4ad3-496b-8bf5-0e4d908a1c65",
+      "created_at": "2026-12-06T16:52:43.895Z",
+      "sender": "macOS",
+      "is_cancelled": false
+    },
+    {
+      "id": "48ea2a8a-0638-45ea-8d86-74374ffc2b6f",
+      "role": "user",
+      "content": "Continuemos estrictamente con el plan de trabajo. Resuelve la persistencia del servidor y ejecuta de inmediato el Paso 3.\n\n### PARTE A: Mantener el servidor Expo activo\n1. El túnel ngrok se cayó con error ERR_NGROK_3200 porque el comando en segundo plano se detuvo.\n2. Levanta `npx expo start --tunnel` usando un gestor persistente (como nohup, pm2 o proceso en background supervisado) para que no muera al cambiar de tarea.\n3. Asegúrate de tener instalado `@expo/metro-runtime`, `react-dom` y `react-native-web` para que el enlace web también funcione como respaldo.\n\n---\n\n### PARTE B: Implementación del Paso 3 (Seguridad Física: Doble PIN y Bóveda Fantasma)\n\n1. **Servicio de Autenticación (`src/services/auth.service.ts`):**\n   - Implementa soporte para dos PINs numéricos (4 a 6 dígitos):\n     - `PIN Real`: Desbloquea la bóveda real (`ghost_vault.db`).\n     - `PIN Señuelo (Decoy)`: Abre un contenedor separado con datos falsos inocuos (ej. lista de compras / notas del día).\n   - Genera hashes seguros con salt individual usando `expo-crypto` y guárdalos en `expo-secure-store`.\n   - Si no hay PINs configurados (primer uso), muestra pantalla para crearlos.\n\n2. **Aislamiento en Base de Datos (`src/services/database.service.ts`):**\n   - Maneja dos modos de operación según el PIN ingresado:\n     - Modo `REAL`: Lee y escribe en la base de datos cifrada real.\n     - Modo `DECOY`: Opera sobre una tabla simulada o base de datos alternativa con mensajes/notas ficticios, sin tocar la llave maestra real.\n\n3. **Bloqueo Automático por Inactividad (`src/hooks/useAutoLock.ts`):**\n   - Usa `AppState` para detectar cuando la app pasa a `background` o `inactive`.\n   - Al salir de foco, purga inmediatamente el estado de autenticación de la memoria RAM y fuerza volver a la pantalla de PIN al reabrirla.\n\n4. **Interfaz Integrada en `App.tsx`:**\n   - Si está bloqueado: Pantalla de PIN minimalista y limpia (sin revelar si un PIN existe o no).\n   - Al entrar con PIN Real: Muestra el chat cifrado, el contador de las 23:59:59 y el botón de purga.\n   - Al entrar con PIN Señuelo: Muestra una app falsa de \"Notas Rápidas\" perfectamente creíble con tareas genéricas.\n   - Botón visible para \"Bloquear de inmediato\" y probar el cambio entre ambos PINs.\n\nEjecuta `npx tsc --noEmit` para verificar que compile limpio, déjalo corriendo y muéstrame el nuevo enlace/QR para probarlo.",
+      "status": "pending",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": null,
+      "created_at": "2026-12-06T16:54:42.430Z",
+      "sender": "ios",
+      "is_cancelled": false
     }
   ]
 }
