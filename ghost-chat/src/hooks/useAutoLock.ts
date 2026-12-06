@@ -14,7 +14,7 @@ export function useAutoLock(enabled: boolean, onLock: () => void): void {
       return;
     }
 
-    let previousState: AppStateStatus = AppState.currentState;
+    let previousState: AppStateStatus = AppState.currentState ?? 'active';
 
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if (
