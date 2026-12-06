@@ -286,16 +286,53 @@ export default function App() {
   };
 
   // Real Vault Actions
-  const handleSaveMessage = async () => {
-    const trimmed = draft.trim();
-    if (!trimmed || busy) return;
+  const activeConversationId =
+    route.name === 'Conversation' ? route.conversationId : undefined;
+
+  const handleCreateConversation = async (aliasOrId: string) => {
+    if (busy) return;
     setBusy(true);
     setErrorMsg(null);
     setLastPurge(null);
     try {
-      await saveMessage(trimmed);
-      setDraft('');
-      await refreshRealVault();
+      const created = await createConversation(aliasOrId);
+      await refreshRealVault(created.id);
+      setRoute({ name: 'Conversation', conversationId: created.id });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'No se pudo crear la conversación');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleOpenConversation = async (conversationId: string) => {
+    setErrorMsg(null);
+    setRoute({ name: 'Conversation', conversationId });
+    setBusy(true);
+    try {
+      await refreshRealVault(conversationId);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Error cargando conversación');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBackToList = async () => {
+    setErrorMsg(null);
+    setRoute({ name: 'ChatList' });
+    setMessages([]);
+    await refreshRealVault();
+  };
+
+  const handleSendMessage = async (content: string, sender: MessageSender) => {
+    if (!activeConversationId || busy) return;
+    setBusy(true);
+    setErrorMsg(null);
+    setLastPurge(null);
+    try {
+      await saveMessage(content, activeConversationId, sender);
+      await refreshRealVault(activeConversationId);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo cifrar y guardar el mensaje');
     } finally {
@@ -309,9 +346,24 @@ export default function App() {
     setErrorMsg(null);
     try {
       await deleteMessage(id);
-      await refreshRealVault();
+      await refreshRealVault(activeConversationId);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo borrar el mensaje');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleShredConversation = async () => {
+    if (!activeConversationId || busy) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await shredConversation(activeConversationId);
+      setRoute({ name: 'ChatList' });
+      await refreshRealVault();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Error triturando la conversación');
     } finally {
       setBusy(false);
     }
@@ -324,6 +376,7 @@ export default function App() {
     try {
       const result = await executePurge('manual');
       setLastPurge(result);
+      setRoute({ name: 'ChatList' });
       await refreshRealVault();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error ejecutando la purga');
@@ -579,144 +632,57 @@ export default function App() {
   }
 
   // --------------------------------------------------------------------------
-  // 5. REAL VAULT MODE (Encrypted Ghost Chat + Midnight Protocol + Purge)
+  // 5. REAL VAULT MODE (OLED Dark Navigation Stack: ChatList / Conversation / Settings)
   // --------------------------------------------------------------------------
+  const activeConversation =
+    route.name === 'Conversation'
+      ? conversations.find((c) => c.id === route.conversationId)
+      : undefined;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.oledSafeArea}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>GHOST CHAT</Text>
-            <Text style={styles.subtitle}>Bóveda Real AES-256-GCM · Paso 3</Text>
-          </View>
-          <View style={styles.headerActions}>
-            <View style={[styles.badge, keyActive ? styles.badgeActive : styles.badgeInactive]}>
-              <Text
-                style={[styles.badgeText, keyActive ? styles.badgeTextActive : styles.badgeTextInactive]}
-              >
-                {keyActive ? 'LLAVE ACTIVA' : 'SIN LLAVE'}
-              </Text>
-            </View>
-            <TouchableOpacity style={styles.lockNowButton} onPress={lockImmediately}>
-              <Text style={styles.lockNowText}>Bloquear de inmediato</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Backend info */}
-        <View style={styles.metaRow}>
-          <Text style={styles.metaText} numberOfLines={1}>
-            Keychain: {keyBackend}
-          </Text>
-          <Text style={styles.metaText} numberOfLines={1}>
-            DB: {dbBackend}
-          </Text>
-        </View>
-
-        {/* Midnight Protocol Countdown */}
-        <View style={styles.countdownCard}>
-          <View style={styles.countdownHeader}>
-            <Text style={styles.countdownLabel}>PROTOCOLO MEDIANOCHE</Text>
-            <Text style={styles.countdownTarget}>23:59:59</Text>
-          </View>
-          <Text style={styles.countdownValue}>{countdown.formatted}</Text>
-          <Text style={styles.countdownHint}>
-            Autodestrucción automática y rotación criptográfica al llegar a 00:00:00
-          </Text>
-        </View>
-
-        {/* Compose Input */}
-        <View style={styles.inputCard}>
-          <TextInput
-            style={styles.input}
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Escribe un mensaje efímero para cifrar..."
-            placeholderTextColor="#64748B"
-            multiline
-            maxLength={500}
-            editable={!busy}
-          />
-          <TouchableOpacity
-            style={[styles.saveButton, (!draft.trim() || busy) && styles.buttonDisabled]}
-            onPress={handleSaveMessage}
-            disabled={!draft.trim() || busy}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.saveButtonText}>
-              {busy ? 'Procesando...' : 'Cifrar y Guardar'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {errorMsg ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{errorMsg}</Text>
-          </View>
-        ) : null}
-
-        {lastPurge ? (
-          <View style={styles.purgeBanner}>
-            <Text style={styles.purgeBannerTitle}>
-              Purga {lastPurge.reason === 'midnight' ? 'de Medianoche' : 'Manual'} ejecutada
-            </Text>
-            <Text style={styles.purgeBannerBody}>
-              {lastPurge.messagesShredded} mensaje(s) triturado(s) · Llave destruida:{' '}
-              {lastPurge.keyDestroyed ? 'Sí' : 'No'} · VACUUM: {lastPurge.vacuumed ? 'Sí' : 'No'}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* Messages List */}
-        <View style={styles.listSection}>
-          <View style={styles.listHeader}>
-            <Text style={styles.listTitle}>Mensajes en Bóveda</Text>
-            <Text style={styles.listCount}>{messages.length}</Text>
-          </View>
-
-          <FlatList
-            data={messages}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={messages.length === 0 ? styles.emptyListContainer : undefined}
-            ListEmptyComponent={
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>Bóveda vacía</Text>
-                <Text style={styles.emptyText}>
-                  No hay mensajes almacenados. Cifra uno arriba para probar la persistencia.
-                </Text>
-              </View>
-            }
-            renderItem={({ item }) => (
-              <View style={styles.messageCard}>
-                <View style={styles.messageTop}>
-                  <Text style={styles.messageMeta}>
-                    ID: {item.id.slice(0, 8)} · {formatTime(item.createdAt)}
-                  </Text>
-                  <TouchableOpacity onPress={() => handleDeleteOne(item.id)} disabled={busy}>
-                    <Text style={styles.deleteOneText}>Borrar</Text>
-                  </TouchableOpacity>
-                </View>
-                <Text style={styles.messageContent}>{item.content}</Text>
-              </View>
-            )}
-          />
-        </View>
-
-        {/* Destroy All Button */}
-        <TouchableOpacity
-          style={[styles.destroyButton, busy && styles.buttonDisabled]}
-          onPress={handleDestroyAll}
-          disabled={busy}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.destroyButtonText}>Destruir todo ahora</Text>
-        </TouchableOpacity>
-      </KeyboardAvoidingView>
+      {route.name === 'Settings' ? (
+        <SettingsScreen
+          countdown={countdown}
+          keyActive={keyActive}
+          keyBackend={keyBackend}
+          dbBackend={dbBackend}
+          busy={busy}
+          lastPurge={lastPurge}
+          onBack={handleBackToList}
+          onPanicPurge={handleDestroyAll}
+          onLockNow={lockImmediately}
+        />
+      ) : route.name === 'Conversation' && activeConversation ? (
+        <ConversationScreen
+          conversation={activeConversation}
+          messages={messages}
+          countdown={countdown}
+          busy={busy}
+          errorMsg={errorMsg}
+          onBack={handleBackToList}
+          onSendMessage={handleSendMessage}
+          onDeleteMessage={handleDeleteOne}
+          onShredConversation={handleShredConversation}
+        />
+      ) : (
+        <ChatListScreen
+          conversations={conversations}
+          countdown={countdown}
+          keyActive={keyActive}
+          lastPurge={lastPurge}
+          busy={busy}
+          errorMsg={errorMsg}
+          onCreateConversation={handleCreateConversation}
+          onOpenConversation={handleOpenConversation}
+          onOpenSettings={() => {
+            setErrorMsg(null);
+            setRoute({ name: 'Settings' });
+          }}
+          onLockNow={lockImmediately}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -725,6 +691,11 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#090D16',
+    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight ?? 0 : 0,
+  },
+  oledSafeArea: {
+    flex: 1,
+    backgroundColor: '#000000',
     paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight ?? 0 : 0,
   },
   centerBox: {
