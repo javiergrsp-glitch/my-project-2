@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
-import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
+import { openDatabaseAsync, SQLiteDatabase } from './sqlite.client';
 import {
   DecoyNote,
   EphemeralConversation,
@@ -25,8 +25,8 @@ const DEFAULT_DECOY_NOTES: Array<{ text: string; completed: boolean }> = [
   { text: 'Enviar resumen semanal de gastos a contabilidad', completed: false },
 ];
 
-let realDbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
-let decoyDbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+let realDbPromise: Promise<SQLiteDatabase> | null = null;
+let decoyDbPromise: Promise<SQLiteDatabase> | null = null;
 
 let webRealRows: StoredMessageRow[] = loadWebJson<StoredMessageRow[]>(WEB_REAL_KEY, []);
 let webConversations: StoredConversationRow[] = loadWebJson<StoredConversationRow[]>(WEB_CONV_KEY, []);
@@ -68,10 +68,10 @@ function getDefaultMidnightExpiration(now = new Date()): number {
   return target.getTime();
 }
 
-async function getRealDb(): Promise<SQLite.SQLiteDatabase> {
+async function getRealDb(): Promise<SQLiteDatabase> {
   if (!realDbPromise) {
     realDbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync(REAL_DB_NAME);
+      const db = await openDatabaseAsync(REAL_DB_NAME);
       await db.execAsync(`
         PRAGMA journal_mode = WAL;
         PRAGMA secure_delete = ON;
@@ -112,10 +112,10 @@ async function getRealDb(): Promise<SQLite.SQLiteDatabase> {
   return realDbPromise;
 }
 
-async function getDecoyDb(): Promise<SQLite.SQLiteDatabase> {
+async function getDecoyDb(): Promise<SQLiteDatabase> {
   if (!decoyDbPromise) {
     decoyDbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync(DECOY_DB_NAME);
+      const db = await openDatabaseAsync(DECOY_DB_NAME);
       await db.execAsync(`
         PRAGMA journal_mode = WAL;
         CREATE TABLE IF NOT EXISTS decoy_notes (
