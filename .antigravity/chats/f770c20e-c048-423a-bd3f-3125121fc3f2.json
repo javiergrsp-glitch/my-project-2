@@ -88,6 +88,18 @@
       "created_at": "2026-12-06T16:38:21.368Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "dd00f8e1-1757-45c1-aea8-67bcfb773fe8",
+      "role": "agent",
+      "content": "Dependencias web instaladas; esperando que termine `npx expo-doctor` para levantar el servidor web en el puerto 8081.\nListo. El soporte web de Expo quedó instalado, verificado y sirviendo en el puerto `8081`.\n\n### Qué se hizo\n1. **Dependencias web instaladas** en [package.json](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/package.json):\n   - `npx expo install react-dom react-native-web @expo/metro-runtime`\n2. **Validación:**\n   - `npx tsc --noEmit`: sin errores.\n   - `npx --yes expo-doctor`: **20/20 checks passed**.\n3. **Servidor web activo en el puerto 8081:**\n   - Levantado con `BROWSER=none npx expo start --web --port 8081` (evitando el fallo `xdg-open ENOENT` en entorno sin navegador gráfico).\n   - Verificado con `curl -s -i http://localhost:8081` respondiendo `HTTP/1.1 200 OK` con el HTML de `ghost-chat`.\n\n### Dónde abrirlo\n- **Vista previa web:** https://antigravity.luch.dev/site/31c8baef-7577-410c-a19f-dc9af6c98de4/c06df5b0fc353571f1ae4332/\n- **Local / Expo Go:** `http://localhost:8081` (web) y `exp://10.0.0.1:8081` (Expo Go).",
+      "status": "completed",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "83476098-73c3-4cd3-858b-120bb4e589a7",
+      "created_at": "2026-12-06T16:39:22.250Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
