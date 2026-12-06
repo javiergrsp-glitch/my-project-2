@@ -232,6 +232,18 @@
       "created_at": "2026-12-06T17:37:48.369Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "19cbcbb8-5b90-4757-b745-1addcef7e1b0",
+      "role": "agent",
+      "content": "Iniciando la exportación web de Expo (`npx expo export -p web`) para verificar el bundle y levantar el servidor en el puerto 8080; en cuanto termine continuo con el arranque.\nLa app ya está compilada y sirviéndose en web sin depender de túneles externos:\n\n### 1. Soporte Web (`expo-sqlite`)\n- Se separó la apertura de SQLite nativo en [sqlite.client.ts](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/services/sqlite.client.ts) y su equivalente web [sqlite.client.web.ts](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/services/sqlite.client.web.ts), actualizado en [database.service.ts](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/services/database.service.ts).\n- Esto evita que Metro intente empaquetar `wa-sqlite.wasm` en web, manteniendo el aislamiento en `localStorage` para el navegador.\n- Verificado con `npx tsc --noEmit` (0 errores) y `npx expo export -p web` (bundle web generado limpiamente en `dist`).\n\n### 2. Servidor Web Activo\n- **Puerto:** `8080` (`BROWSER=none npx expo start --web --port 8080`, respondiendo HTTP `200` en `http://localhost:8080`).\n\n### 3. URL directa para abrir en Safari (iPhone)\n- **Preview de Antigravity:** https://antigravity.luch.dev/site/31c8baef-7577-410c-a19f-dc9af6c98de4/c06df5b0fc353571f1ae4332/",
+      "status": "completed",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "09466836-7971-46bd-8d11-4cbf5cbf021a",
+      "created_at": "2026-12-06T17:39:12.132Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
