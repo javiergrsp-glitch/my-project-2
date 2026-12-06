@@ -208,6 +208,18 @@
       "created_at": "2026-12-06T17:29:13.925Z",
       "sender": "ios",
       "is_cancelled": false
+    },
+    {
+      "id": "1d0f8297-c592-4642-8ea9-477ca7c9c952",
+      "role": "agent",
+      "content": "**Paso 4: La Interfaz de Usuario Base (UI/UX de Chat Efímero)** implementado y verificado.\n\n### Cambios realizados\n\n1. **Modelo de datos y persistencia cifrada (`ghost_vault.db`)**:\n   - [vault.ts](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/types/vault.ts): Añadidos `EphemeralConversation`, `StoredConversationRow`, `MessageSender` (`'me' | 'peer'`), `VaultRoute` (`ChatList` | `Conversation` | `Settings`), y vinculados los mensajes mediante `conversationId`.\n   - [database.service.ts](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/services/database.service.ts):\n     - Tabla `ephemeral_conversations` con `alias_ciphertext` cifrado con AES-256-GCM y `fingerprint` hexadecimal corto (sin teléfonos ni correos), además de migración segura de columnas en `ephemeral_messages`.\n     - Nuevas funciones `createConversation`, `getConversations` y `shredConversation` (sobrescribe con ruido aleatorio, elimina mensajes y sala, y ejecuta `VACUUM`).\n     - `shredAllMessages` y `deleteExpiredMessages` ahora limpian tanto mensajes como conversaciones.\n\n2. **Navegación y Pantallas OLED Dark (`#000000`)**:\n   - [ChatListScreen.tsx](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/screens/ChatListScreen.tsx): Lista de conversaciones activas del día con contador regresivo hacia `23:59:59`, botón **+ Nueva Conversación Efímera** (con alias manual o generador automático `Auto`), acceso a **Ajustes** y bloqueo inmediato.\n   - [ConversationScreen.tsx](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/screens/ConversationScreen.tsx): Hilo OLED negro puro (`#000000`) con barra superior (alias, fingerprint, reloj regresivo `23:59:59` y botón **Triturar** exclusivo para esa sala), burbujas minimalistas enviadas/recibidas con marca de tiempo discreta, e input con cifrado inmediato en `ghost_vault.db`.\n   - [SettingsScreen.tsx](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/src/screens/SettingsScreen.tsx): Estado criptográfico, gestión rápida de PIN Real / PIN Señuelo y botón **PURGA TOTAL DE PÁNICO**.\n   - [App.tsx](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat/App.tsx): Stack de navegación ligero en modo Bóveda Real manteniendo intactos la pantalla de bloqueo, el modo Decoy (*Notas Rápidas*) y el autobloqueo con `useAutoLock` al pasar a segundo plano (limpiando conversaciones, mensajes y ruta de RAM).\n\n### Verificación\n- `npx tsc --noEmit` ejecutado en [ghost-chat](https://github.com/javiergrsp-glitch/my-project-2/blob/main/ghost-chat) con salida limpia (`0` errores).\n\nPuedes ver el estado del proyecto aquí: https://antigravity.luch.dev/site/31c8baef-7577-410c-a19f-dc9af6c98de4/c06df5b0fc353571f1ae4332/",
+      "status": "completed",
+      "model": "gemini-4-hydrogen-medium",
+      "client_type": "gemini-bridge",
+      "parent_message_id": "3bd02c70-96fb-4f0d-9a12-bdaa895a9536",
+      "created_at": "2026-12-06T17:32:38.476Z",
+      "sender": "macOS",
+      "is_cancelled": false
     }
   ]
 }
