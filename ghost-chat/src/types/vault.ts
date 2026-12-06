@@ -1,6 +1,9 @@
 /**
- * Domain types for Ghost Chat's encrypted ephemeral vault and Midnight Protocol.
+ * Domain types for Ghost Chat's encrypted ephemeral vault,
+ * Midnight Protocol, and Dual-PIN / Decoy Vault isolation.
  */
+
+export type VaultMode = 'REAL' | 'DECOY';
 
 export interface EphemeralMessage {
   id: string;
@@ -14,6 +17,13 @@ export interface StoredMessageRow {
   ciphertext: string;
   created_at: number;
   expires_at: number;
+}
+
+export interface DecoyNote {
+  id: string;
+  text: string;
+  completed: boolean;
+  updatedAt: number;
 }
 
 export interface MidnightCountdown {
