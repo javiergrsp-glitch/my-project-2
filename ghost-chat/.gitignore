@@ -26,12 +26,42 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
-.DS_Store
-*.pem
+# local env files & secrets
+.env
+.env.*
+!.env.example
+*.env
+*.secret
+*.secrets
+credentials.json
+google-services.json
+GoogleService-Info.plist
 
-# local env files
-.env*.local
+# local keys & certificates
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.p12
+*.p8
+*.jks
+*.keystore
+*.mobileprovision
+
+# local databases & ephemeral state
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# IDE & OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 
 # typescript
 *.tsbuildinfo
